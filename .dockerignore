@@ -1,0 +1,7 @@
+**
+!Dockerfile
+!requirements.txt
+!framework/
+!framework/**
+framework/**/__pycache__/
+framework/**/*.bak*

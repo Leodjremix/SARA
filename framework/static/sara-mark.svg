@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 48" role="img" aria-labelledby="title">
+  <title id="title">SARA — Situation Awareness &amp; Risk Analytics</title>
+  <g fill="none" stroke="#00242F" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M22 13c-5-5-15-3-15 3 0 7 15 4 15 12 0 7-11 9-17 3"/>
+    <path d="m27 34 9-23 9 23m-15-7h12"/>
+    <path d="M51 34V11h8a6 6 0 0 1 0 12h-8m8 0 7 11"/>
+    <path d="m72 34 9-23 10 23m-16-7h13"/>
+  </g>
+  <path d="M8 41h30c4 0 6-5 10-5s7 5 11 5h29" fill="none" stroke="#186777" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="48" cy="36" r="2.6" fill="#763300"/>
+</svg>

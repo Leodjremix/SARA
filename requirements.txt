@@ -1,0 +1,15 @@
+Flask==3.1.0
+joblib==1.4.2
+matplotlib==3.9.3
+numpy==1.26.4
+openpyxl==3.1.5
+pandas==2.2.3
+plotly==5.24.1
+pyproj==3.7.0
+pyarrow==18.1.0
+scikit-learn==1.6.1
+scikit-survival==0.24.1
+shap==0.46.0
+jsonschema==4.26.0
+raiutils==0.4.3
+lifelines==0.30.3

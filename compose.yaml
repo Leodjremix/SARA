@@ -1,0 +1,41 @@
+services:
+  web:
+    build: .
+    command: python -m framework.app
+    ports:
+      - "127.0.0.1:5000:5000"
+    environment:
+      FRAMEWORK_STORAGE: /app/storage
+      SMC_REFERENCE_DIR: /app/reference
+      MAX_UPLOAD_MB: 500
+      SARA_ONLINE_MAP_TILES: "${SARA_ONLINE_MAP_TILES:-0}"
+      SARA_TRUSTED_HOSTS: "localhost,127.0.0.1"
+      WEB_CONCURRENCY: 1
+    volumes:
+      - ./storage:/app/storage
+      - "./synthetic_data:/app/reference:ro"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/api/health', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  worker:
+    build: .
+    command: python -m framework.worker
+    environment:
+      FRAMEWORK_STORAGE: /app/storage
+      SMC_REFERENCE_DIR: /app/reference
+      OMP_NUM_THREADS: 2
+      FRAMEWORK_N_JOBS: 2
+      WORKER_POLL_SECONDS: 2
+    volumes:
+      - ./storage:/app/storage
+      - "./synthetic_data:/app/reference:ro"
+    restart: unless-stopped
+    cpus: 2.0
+    mem_limit: 4g
+    depends_on:
+      web:
+        condition: service_healthy

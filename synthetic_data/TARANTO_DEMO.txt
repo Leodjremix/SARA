@@ -1,0 +1,55 @@
+SARA | Taranto synthetic survival demo
+
+All 3,600 subjects, event times, clinical attributes, exposures and income
+values are simulated. District names and approximate WGS84 map anchors
+provide geographic context. Points do not identify people or addresses.
+Spatial patterns and associations are fictional. No measured exposures,
+official health statistics or claims about district risk are included.
+
+Import taranto_survival_synthetic.csv. It supports both Custom configuration
+and the Epidemiology preset. For custom runs, leave Reference preset on
+Custom configuration, map the outcome and select predictors manually. In
+Dataset, you can assign pollutants to Exposures, income and deprivation to
+Socioeconomic, age and clinical variables to Clinical and demographic, and
+latitude/longitude to Geographic. Save the assignments for reuse.
+Outcome: time (days), event (1 = simulated event, 0 = right censored).
+Suggested predictors: age, sex, district_demo, PM25_expo_mean, PM10_expo_mean,
+NO2_expo_mean, SO2_expo_mean, MEAN_INCOME_16_23, deprivation_index, bmi,
+smoking_status, diabetes, copd. Leave subject_id, coordinates and the derived
+high_pm25_demo indicator outside the predictor list for the baseline demo.
+
+Preprocessing: use the missing-value recommendation. Encode sex,
+district_demo and smoking_status with OneHotEncoder. One row per subject.
+Suggested evaluation horizons in days: 365, 1095, 1825.
+
+Examples in the analysis configuration:
+- Performance: select at least two models for paired comparison, enable
+  bootstrap intervals, and select calibration/Brier and time-dependent AUC
+  at compatible horizons. Use Cox PH, Random Survival Forest or XGBoost
+  for analyses that require survival curves.
+- Descriptives and correlations: select at least two numeric predictors,
+  for example PM2.5, PM10, NO2 and SO2. Duration and event are outcomes.
+- Age benchmark: include age among predictors and select Cox PH.
+- Multidimensional risk profiles: choose at least three numeric predictors,
+  for example age, bmi and deprivation_index.
+- Exposure scenarios: choose one or more pollutants included in the model
+  and specify a percentage change or a manual exposure value.
+- Subgroups: district_demo. SHAP by group can also use district_demo.
+- Maps and hotspots: latitude (Y), longitude (X), WGS84 / EPSG:4326.
+  Choose deprivation_index for a socioeconomic layer and select pollutants
+  for exposure layers. Optional custom index: (PM25_expo_mean + PM10_expo_mean) / 2.
+- SHAP, dependence, what-if and DiCE: use the XGBoost model. Try changing
+  one pollutant within the observed synthetic range. DiCE can reject
+  combinations outside the joint support.
+- Dose-response and joint exposure plots: select PM2.5, PM10 or NO2.
+  For clinical profiles and PDP, select diabetes, copd, bmi or deprivation.
+- Cox hazard ratios and RAP: select Cox PH and map age as the age feature.
+- Exploratory matching: treatment high_pm25_demo = 1. Use age, sex and
+  socioeconomic variables for a sandbox exercise. Treat the results as
+  descriptive. The indicator is a demonstration threshold, not a standard.
+- Landmark example: add 365 or 730 days. The file has one baseline record
+  per subject. Use the existing repeated-record dataset for aggregation demos.
+
+Regenerate: python synthetic_data/generate_taranto_demo.py (seed 20261207).
+Geographic context: https://opas.isprambiente.it/str_dataview_station/1868
+Pollutant naming context: https://www.arpa.puglia.it/moduli/output_immagine.php?id=8932

@@ -1,0 +1,13 @@
+storage*/
+.env
+.env.*
+!.env.example
+*.zip
+*.sqlite*
+*.db
+*.joblib
+__pycache__/
+*.py[cod]
+.venv/
+.idea/
+tmp/
