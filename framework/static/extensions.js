@@ -553,9 +553,13 @@
       if (hasChart && hasTable) {
         // Estrae la tabella in un pannello dedicato nel tab Tabelle, lasciando il grafico pulito sopra la piega
         const tableClonePanel = document.createElement("article");
-        tableClonePanel.className = "result-panel analytics-panel";
+        tableClonePanel.className = "result-panel analytics-panel result-table-copy";
         tableClonePanel.innerHTML = `<h2>${esc(title)} · ${esc(tr("Dati"))}</h2>`;
-        $$(".table-wrap", panel).forEach(tw => tableClonePanel.append(tw));
+        $$(".table-wrap", panel).forEach(tw => {
+          const heading = tw.previousElementSibling;
+          if (heading?.tagName === "H3") tableClonePanel.append(heading);
+          tableClonePanel.append(tw);
+        });
         panes.tables.els.push(tableClonePanel);
         panes.charts.els.push(panel);
       } else if (hasChart) {

@@ -963,7 +963,7 @@ function renderRuns() {
     const active = ["queued", "running"].includes(run.status);
     const cancelAction = active ? `<button class="button danger" data-cancel-run="${esc(run.id)}">${tr("Interrompi")}</button>` : run.status === "cancelling" ? `<button class="button secondary" disabled>${tr("Arresto…")}</button>` : "";
     const deleteAction = !active && run.status !== "cancelling" ? `<button class="button secondary" data-delete-run="${esc(run.id)}" title="${tr("Elimina run e artefatti")}">${tr("Elimina")}</button>` : "";
-    const replication = cfg.preset_metadata ? `<span>Preset: ${esc(cfg.preset_metadata.name)} · replica non verificata</span>` : "";
+    const replication = `<span class="run-profile-label">${esc(tr(cfg.presentation_profile === "epidemiology" ? "Epidemiologia" : cfg.preset_metadata?.name || "Configurazione personalizzata"))}</span>`;
     return `<article class="run-card" data-run-id="${esc(run.id)}"><div><div class="run-title"><span class="status-pill ${esc(run.status)}">${esc(statusLabel(run.status))}</span><b>Run ${esc(run.id)}</b><small>${esc(fmtDate(run.created_at))}</small></div><div class="run-meta"><span>${tr("Dataset:")} <span data-no-translate>${esc(ds?.name || run.dataset_id)}</span></span>${replication}<span>${(cfg.models || []).map(esc).join(" · ")}</span><span>${(cfg.features || []).length} ${tr("feature")}</span><span>${cfg.preprocessing?.sampling?.rows ? `${countLabel(cfg.preprocessing.sampling.rows, "riga campionata", "righe campionate")}` : tr("coorte completa")}</span><span>${esc(tr(run.stage || ""))}${run.error ? ` · ${esc(run.error)}` : ""}</span></div><div class="progress-track"><i style="width:${Math.max(2, run.progress || 0)}%"></i></div>${logPanel}</div><div class="run-actions"><span class="run-progress-label">${run.progress || 0}%</span>${run.status === "completed" ? `<button class="button secondary" data-open-run="${esc(run.id)}">${tr("Risultati →")}</button>` : ""}${cancelAction}${deleteAction}</div></article>`;
   }).join("") : "Nessuna esecuzione presente.";
   $$ ("[data-open-run]", $("#runs-list")).forEach(el => el.addEventListener("click", () => openRun(el.dataset.openRun)));
@@ -1300,20 +1300,6 @@ function showResults(run) {
     const csv = (r.artifacts || []).find(item => item.path === "cohort_descriptives.csv");
     const panel = document.createElement("article"); panel.className = "result-panel analytics-panel";
     panel.innerHTML = `<h2>Descrittive della coorte</h2><p>Sintesi delle variabili usate nell’analisi (Table 1). Per le variabili numeriche mostriamo media, mediana e IQR; per quelle categoriali, la categoria più frequente.</p><div class="table-wrap"><table class="metric-table cohort-summary-table"><thead><tr><th>Variabile</th><th>Tipo</th><th>N validi</th>${showMissing ? "<th>Missing</th>" : ""}${showMissingPct ? "<th>Missing %</th>" : ""}<th>Valori unici</th><th>Sintesi</th></tr></thead><tbody>${rows}</tbody></table></div>${csv ? `<a class="artifact-link" style="margin-top:10px" href="${artifactUrl(run.id, csv.path)}" download>Scarica descrittive CSV ↓</a>` : ""}`;
-    const configPanel = $("#results-content .config-json")?.closest(".result-panel");
-    $("#results-content").insertBefore(panel, configPanel || null);
-  }
-  if (r.analysis_provenance?.length) {
-    const catalog = new Map((run.config?.analysis_catalog || []).map(item => [item.id, item]));
-    const entries = r.analysis_provenance.map((item, index) => {
-      const definition = catalog.get(item.instance_id) || {};
-      const params = Object.entries(item.params || {}).map(([key, value]) => `${key}: ${Array.isArray(value) ? value.join(", ") : typeof value === "object" ? JSON.stringify(value) : value}`).join(" · ");
-      const runState = !item.enabled ? "Esclusa dal catalogo" : item.selected_for_run ? "Selezionata nel run" : "Disponibile, non selezionata";
-      const stateClass = !item.enabled ? "excluded" : item.selected_for_run ? "selected" : "available";
-      return `<tr><td class="audit-index" aria-label="Voce ${index + 1}">${String(index + 1).padStart(3, "0")}</td><td><strong class="audit-analysis-name">${esc(definition.name || item.module)}</strong><small class="audit-analysis-category">${esc(definition.category || "Modulo analitico")}</small></td><td><code class="audit-module-key">${esc(item.module)}</code></td><td><span class="audit-state ${stateClass}">${runState}</span></td><td><code class="audit-parameters">${esc(params || "Valori predefiniti del run")}</code></td></tr>`;
-    }).join("");
-    const panel = document.createElement("article"); panel.className = "result-panel analytics-panel audit-panel";
-    panel.innerHTML = `<div class="audit-panel-heading"><span>REGISTRO RUN · ${esc(run.id)}</span><h2>Manifesto dell’esecuzione</h2><p>Moduli inclusi, stato al momento del run e parametri effettivamente salvati.</p></div><div class="table-wrap audit-table-wrap"><table class="metric-table audit-table" aria-label="Audit delle analisi e dei parametri del run"><thead><tr><th>#</th><th>Analisi</th><th>Chiave modulo</th><th>Stato</th><th>Configurazione salvata</th></tr></thead><tbody>${entries}</tbody></table></div>`;
     const configPanel = $("#results-content .config-json")?.closest(".result-panel");
     $("#results-content").insertBefore(panel, configPanel || null);
   }
@@ -1681,31 +1667,22 @@ function organizeResultSections() {
 
 function mountEpidemiologyView() {
   const root = $("#results-content");
-  const groups = $$(".results-tab-pane", root);
-  const primaryTitles = /^(Mappa territoriale|Profilo di rischio per sottogruppi|Brier score e calibrazione|Confronto appaiato|Importanza variabili|SHAP ·|Simulatore di scenari|Controfattuali DiCE)/i;
-  const panels = $$(".results-tab-pane .result-panel", root);
-  const technicalPanels = panels.filter(panel => !primaryTitles.test($("h2", panel)?.textContent || ""));
-  if (technicalPanels.length === panels.length) return;
-
-  const toggle = document.createElement("button");
-  toggle.type = "button";
-  toggle.className = "button secondary";
-  $(".results-tabs-bar", root)?.before(toggle);
-
-  const setFocused = focused => {
-    toggle.textContent = tr(focused ? "Mostra tutti i risultati" : "Torna alla vista epidemiologica");
-    technicalPanels.forEach(panel => panel.classList.toggle("hidden", focused));
-    groups.forEach(group => {
-      const empty = !$(".result-panel:not(.hidden)", group);
-      const key = group.id.replace("results-pane-", "");
-      $(`[data-tab-key="${key}"]`, root)?.classList.toggle("hidden", empty);
+  const continuous = document.createElement("div");
+  continuous.className = "epidemiology-results";
+  const allowed = /^(Mappa territoriale|Profilo di rischio per sottogruppi|Brier score e calibrazione|Confronto appaiato|Importanza variabili|XGBoost Cox · T=|SHAP ·|Simulatore di scenari|Controfattuali DiCE)/i;
+  $$(".results-tab-pane .result-panel", root).forEach(panel => {
+    const title = $("h2", panel)?.textContent || "";
+    if (!allowed.test(title) || panel.classList.contains("result-table-copy")) return;
+    $$(".table-wrap", panel).forEach(table => {
+      const heading = table.previousElementSibling;
+      if (heading?.tagName === "H3") heading.remove();
+      table.remove();
     });
-    if ($(".results-tab-btn.active.hidden", root)) $(".results-tab-btn:not(.hidden)", root)?.click();
-    window.dispatchEvent(new Event("resize"));
-  };
-  let focused = true;
-  toggle.addEventListener("click", () => { focused = !focused; setFocused(focused); });
-  setFocused(focused);
+    continuous.append(panel);
+  });
+  $$(".results-tabs-bar, .results-tab-pane", root).forEach(node => node.remove());
+  root.append(continuous);
+  requestAnimationFrame(() => { window.SMCRiskMapsInit?.(); window.dispatchEvent(new Event("resize")); });
 }
 
 function chartLayout(xTitle, yTitle, height=360) {
@@ -1715,7 +1692,7 @@ function chartLayout(xTitle, yTitle, height=360) {
     font: {family: "Manrope, Segoe UI, sans-serif", size: 11, color: "#4e6879"},
     xaxis: {title: tr(xTitle), gridcolor: "#edf1f3", zerolinecolor: "#bdcbd1", automargin: true},
     yaxis: {title: tr(yTitle), gridcolor: "#edf1f3", automargin: true},
-    legend: {orientation: "h", y: -0.24, x: 0, font: {size: 10}},
+    legend: {orientation: "h", y: 1.05, x: 0, xanchor: "left", yanchor: "bottom", font: {size: 11}},
     hoverlabel: {bgcolor: "#16384a", font: {color: "#fff"}}
   };
 }
@@ -1733,12 +1710,23 @@ function plotly(container, traces, layout) {
   }
   const preserved = state.datasets.flatMap(dataset => (dataset.profile?.columns || []).map(column => column.name));
   const localizeLabels = (value, key = "") => {
-    if (typeof value === "string") return ["title", "text", "hovertemplate"].includes(key)
+    if (typeof value === "string") return ["title", "text", "hovertemplate", "name", "ticktext"].includes(key)
       ? (window.VERAI18n?.translateChartText(value, preserved) || value) : value;
-    if (Array.isArray(value)) return value.map(item => localizeLabels(item));
+    if (Array.isArray(value)) return value.map(item => localizeLabels(item, key));
     if (value && typeof value === "object") return Object.fromEntries(Object.entries(value).map(([childKey, child]) => [childKey, localizeLabels(child, childKey)]));
     return value;
   };
+  // Reserve space above the plot for wrapped legends, away from axis titles.
+  const legendTraces = traces.filter(trace => trace.showlegend !== false);
+  if (layout.showlegend !== false && (legendTraces.length > 1 || layout.showlegend === true)) {
+    const width = Math.max(280, container.clientWidth - (layout.margin?.l || 64) - (layout.margin?.r || 24));
+    const legendWidth = legendTraces.reduce((sum, trace) => sum + tr(String(trace.name || "")).length * 7 + 55, 0);
+    const rows = Math.max(1, Math.ceil(legendWidth / width));
+    layout.margin = {...layout.margin, t: Math.max(layout.margin?.t || 0, 40 + rows * 24)};
+    layout.legend = {...layout.legend, y: 1.05, yanchor: "bottom"};
+  }
+  // Keep the host and Plotly canvas at the same height, including legends.
+  if (Number.isFinite(layout.height)) container.style.height = `${layout.height}px`;
   window.Plotly.newPlot(container, localizeLabels(traces), localizeLabels(layout), plotConfig);
 }
 function rowGroups(rows, keyFn) {
@@ -2017,7 +2005,7 @@ async function renderInteractiveCharts(run) {
       plotly($("#chart-km-groups"), traces, chartLayout("Tempo dal landmark", "Sopravvivenza", 350));
       const riskRows = (r.subgroup_risk_table || []).filter(row => Number(row.landmark) === landmark)
         .sort((a, b) => a.group.localeCompare(b.group) || a.time - b.time);
-      $("#km-risk-rows").innerHTML = riskRows.map(row => `<tr><td>${esc(row.group)}</td><td>${Number(row.time).toLocaleString(localeTag())}</td><td>${Number(row.n_at_risk).toLocaleString(localeTag())}</td><td>${Number(row.events).toLocaleString(localeTag())}</td><td>${Number(row.n).toLocaleString(localeTag())}</td></tr>`).join("");
+      if ($("#km-risk-rows")) $("#km-risk-rows").innerHTML = riskRows.map(row => `<tr><td>${esc(row.group)}</td><td>${Number(row.time).toLocaleString(localeTag())}</td><td>${Number(row.n_at_risk).toLocaleString(localeTag())}</td><td>${Number(row.events).toLocaleString(localeTag())}</td><td>${Number(row.n).toLocaleString(localeTag())}</td></tr>`).join("");
     };
     select.addEventListener("change", drawKm);
     drawKm();
@@ -2072,7 +2060,14 @@ async function renderInteractiveCharts(run) {
       : row.significance_method ? "IC descrittivo" : `p bootstrap ${Number(row.bootstrap_p_value).toFixed(3)}`]),
     hovertemplate: `${name}<br>Δ C-index %{x:.3f}<br>IC [%{customdata[0]:.3f}, %{customdata[1]:.3f}]<br>%{customdata[2]}<extra></extra>`
   }));
-  const comparisonLayout = chartLayout("Δ C-index con IC 95%", "Confronto", Math.max(300, (r.model_comparisons || []).length * 46));
+  const comparisonCount = new Set((r.model_comparisons || []).map(row => `${row.model_a} − ${row.model_b}`)).size;
+  const comparisonLayout = chartLayout("Δ C-index con IC 95%", "", Math.max(360, comparisonCount * 58 + 150));
+  comparisonLayout.margin = {l: 260, r: 35, t: 85, b: 80};
+  comparisonLayout.showlegend = true;
+  comparisonLayout.legend = {orientation: "h", x: 0, y: 1.08, xanchor: "left", yanchor: "bottom", title: {text: tr("Landmark")}, font: {size: 12}};
+  comparisonLayout.yaxis = {...comparisonLayout.yaxis, tickmode: "array",
+    tickvals: [...new Set((r.model_comparisons || []).map(row => `${row.model_a} − ${row.model_b}`))],
+    ticktext: [...new Set((r.model_comparisons || []).map(row => `${row.model_a} − ${row.model_b}`))].map(tr)};
   comparisonLayout.shapes = [{type: "line", x0: 0, x1: 0, y0: 0, y1: 1, yref: "paper", line: {color: "#8498a2", dash: "dash"}}];
   plotly($("#chart-comparisons"), comparisonTraces, comparisonLayout);
   const towardPaperPair = r.model_comparisons.find(item => item.method === "toward_source_bootstrap"
@@ -2267,7 +2262,7 @@ function initializeShapWidgets(run) {
             colorbar: {title: "Valore<br>feature", tickvals: [0, 1], ticktext: [tr("Basso"), tr("Alto")]}},
           customdata: custom, hovertemplate: "%{customdata[0]}<br>Valore: %{customdata[1]:.4g}<br>SHAP: %{customdata[2]:.4f}<extra></extra>"}],
           {...chartLayout("Valore SHAP (impatto sul log-risk)", "Feature", Math.max(340, feats.length * 26)),
-            margin: {l: 195, r: 30, t: 16, b: 52}, showlegend: false,
+            margin: {l: 205, r: 85, t: 20, b: 80}, showlegend: false,
             yaxis: {tickmode: "array", tickvals: feats.map((_, i) => i), ticktext: feats.map(f => f.feature), gridcolor: "#edf1f3", automargin: true},
             shapes: [{type: "line", x0: 0, x1: 0, y0: 0, y1: 1, yref: "paper", line: {color: "#8498a2", dash: "dash"}}]});
       }).catch(() => { beeswarmChart.innerHTML = `<div class="chart-fallback">Beeswarm interattivo non disponibile per questo run.</div>`; });

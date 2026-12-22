@@ -200,3 +200,12 @@ body.nav-collapsed .sara-wordmark { width: 52px; }
 @media (max-width: 760px) {
   .sara-wordmark { width: 52px; }
 }
+
+.epidemiology-results { display: grid; gap: 24px; }
+.run-profile-label { font-weight: 700; color: var(--color-secondary); }
+
+#results-pane-charts .charts-grid-2 { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+#results-pane-charts .plot-grid { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+#results-pane-charts .result-panel { min-width: 0; overflow: hidden; }
+#results-pane-charts .plotly-chart { width: 100%; min-width: 0; }
+#results-pane-charts .calibration-controls { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); margin-bottom: 20px; }

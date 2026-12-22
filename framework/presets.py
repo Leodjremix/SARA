@@ -16,7 +16,7 @@ REFERENCE_DATASETS = {}
 PRESETS = [
     {
         "id": "smc_mortality_2026",
-        "name": "SMC 2026 · Mortality",
+        "name": "SMC 2026 — Explainable Environmental Mortality Analysis",
         "replication_status": "compared_with_deviations",
         "replication_note": "Configurazione metodologica di riferimento.",
         "cohort_definition": "Adulti, età ≥18 inclusa. Nel dataset canonico il filtro è già incorporato; il codice sorgente non filtra age.",
@@ -58,7 +58,7 @@ PRESETS = [
     },
     {
         "id": "smc_toward",
-        "name": "Conf IEEE SMC · Toward",
+        "name": "SMC 2026 — Toward a Situation-Aware Cyber-Physical-Social System",
         "replication_status": "compared_with_deviations",
         "replication_note": "Configurazione metodologica di riferimento.",
         "replication_report": "CONFRONTO_REPLICA_TOWARD.md",
